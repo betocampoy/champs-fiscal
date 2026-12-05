@@ -251,8 +251,9 @@
 {# === MODAL RODOVIÁRIO / FISCO =================================================== #}
 <table>
     <tr>
-        {{ f.field('RNTRC da empresa', dacte.rntrc, 'style="width: 30%;"') }}
-        <td style="width: 70%;">
+        {{ f.field('RNTRC da empresa', dacte.rntrc, 'style="width: 18%;"') }}
+        {{ f.field('Data prevista de entrega', dacte.deliveryDate, 'style="width: 18%;"') }}
+        <td style="width: 64%;">
             <span class="lbl">Reservado ao fisco</span>
             <div class="desc" style="min-height: 14px;">{{ dacte.fiscalObservations|default('') }}</div>
         </td>

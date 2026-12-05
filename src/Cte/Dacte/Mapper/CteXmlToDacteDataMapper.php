@@ -208,6 +208,7 @@ final class CteXmlToDacteDataMapper
                 ...($compl ? $this->fiscoObservations($compl) : []),
             ], "\n"),
             rntrc: $norm ? $this->text('c:infModal/c:rodo/c:RNTRC', $norm) : null,
+            deliveryDate: $compl ? $this->date($this->text('c:Entrega/*/c:dProg', $compl) ?? $this->text('c:Entrega/*/c:dIni', $compl), 'd/m/Y') : null,
             barcodeBase64: $this->generate($this->barcodeGenerator, $accessKey),
             qrCodeUrl: $qrCodeUrl,
             qrCodeBase64: $this->generate($this->qrCodeGenerator, $qrCodeUrl),
@@ -485,7 +486,8 @@ final class CteXmlToDacteDataMapper
     /** @param array<int, string|null> $parts */
     private function joinNonEmpty(array $parts, string $glue): ?string
     {
-        $parts = array_filter($parts, static fn (?string $p) => $p !== null && $p !== '');
+        // "-" ou "." sozinhos (ex.: nro sem número no cadastro) não contam como parte
+        $parts = array_filter($parts, static fn (?string $p) => $p !== null && trim($p, " -.") !== '');
 
         return $parts !== [] ? implode($glue, $parts) : null;
     }

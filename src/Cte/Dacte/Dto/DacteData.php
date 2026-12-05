@@ -69,6 +69,7 @@ final class DacteData
         public readonly array $contributorObservations,
         public readonly ?string $fiscalObservations,  // infAdFisco + ObsFisco
         public readonly ?string $rntrc,               // modal rodoviário
+        public readonly ?string $deliveryDate,        // d/m/Y (compl/Entrega, data programada)
 
         // Código de barras (PNG base64) e QR Code (PNG base64 + conteúdo)
         public readonly ?string $barcodeBase64,
