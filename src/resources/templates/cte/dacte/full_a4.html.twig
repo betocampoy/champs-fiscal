@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>DACTE - CT-e nº {{ dacte.number }}</title>
+    <style>
+        @page { size: A4 portrait; margin: 8mm; }
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: DejaVu Sans, sans-serif; font-size: 7.5px; color: #000; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 3px; }
+        td, th { border: 1px solid #000; padding: 2px 3px; vertical-align: top; }
+        th { font-size: 6px; text-transform: uppercase; font-weight: normal; color: #444; text-align: left; }
+        .lbl { display: block; font-size: 5.8px; text-transform: uppercase; color: #444; }
+        .val { display: block; font-size: 7.5px; font-weight: bold; line-height: 1.3; }
+        .sec { background: #d0d0d0; font-size: 7px; font-weight: bold; text-transform: uppercase; padding: 2px 3px; }
+        .center { text-align: center; }
+        .right  { text-align: right; }
+        .homolog-notice {
+            border: 2px solid #000; padding: 3px; text-align: center;
+            font-weight: bold; font-size: 10px; margin-bottom: 3px;
+        }
+        .issuer-name { font-size: 10px; font-weight: bold; }
+        .title    { font-size: 14px; font-weight: bold; line-height: 1.1; }
+        .subtitle { font-size: 7px; }
+        .key-val  { font-size: 8.5px; font-weight: bold; letter-spacing: 0.3px; }
+        .qr-note  { font-size: 5.8px; color: #444; text-align: center; line-height: 1.3; }
+        .desc     { font-size: 7.5px; line-height: 1.35; min-height: 24px; white-space: pre-line; }
+        .total    { background: #efefef; }
+        .total .val { font-size: 9.5px; }
+        .party-row td { width: 50%; }
+        .party-line { line-height: 1.35; }
+        {% block extra_styles %}{% endblock %}
+    </style>
+</head>
+<body>
+
+{% macro field(label, value, attrs) %}
+    <td{% if attrs %} {{ attrs|raw }}{% endif %}>
+        <span class="lbl">{{ label }}</span>
+        <span class="val">{{ value is same as(null) or value == '' ? '-' : value }}</span>
+    </td>
+{% endmacro %}
+
+{% macro money(label, value, attrs) %}
+    <td{% if attrs %} {{ attrs|raw }}{% endif %}>
+        <span class="lbl">{{ label }}</span>
+        <span class="val">{{ value is same as(null) ? '-' : 'R$ ' ~ value|number_format(2, ',', '.') }}</span>
+    </td>
+{% endmacro %}
+
+{% macro party(title, p) %}
+    <td>
+        <span class="lbl">{{ title }}</span>
+        {% if p is null %}
+            <span class="val">-</span>
+        {% else %}
+            <div class="party-line"><strong>{{ p.name }}</strong></div>
+            <div class="party-line">{{ p.address|default('-') }}</div>
+            <div class="party-line">{{ p.cityState|default('-') }}{% if p.zipCode %} &nbsp; CEP: {{ p.zipCode }}{% endif %}{% if p.country and p.country|upper != 'BRASIL' %} &nbsp; {{ p.country }}{% endif %}</div>
+            <div class="party-line">CNPJ/CPF: {{ p.document|default('-') }} &nbsp; IE: {{ p.stateRegistration|default('-') }}</div>
+            {% if p.phone %}<div class="party-line">Fone: {{ p.phone }}</div>{% endif %}
+        {% endif %}
+    </td>
+{% endmacro %}
+
+{% import _self as f %}
+
+{% if not dacte.production %}
+    <div class="homolog-notice">CT-e EMITIDO EM AMBIENTE DE HOMOLOGAÇÃO - SEM VALOR FISCAL</div>
+{% endif %}
+
+{# === CABEÇALHO ================================================================= #}
+<table>
+    <tr>
+        <td rowspan="3" style="width: 36%; vertical-align: middle;">
+            {% block logo %}{% endblock %}
+            <div class="issuer-name">{{ dacte.issuer.name }}</div>
+            {% if dacte.issuer.tradeName and dacte.issuer.tradeName != dacte.issuer.name %}<div>{{ dacte.issuer.tradeName }}</div>{% endif %}
+            <div class="party-line">{{ dacte.issuer.address|default('') }}</div>
+            <div class="party-line">{{ dacte.issuer.cityState|default('') }}{% if dacte.issuer.zipCode %} &nbsp; CEP: {{ dacte.issuer.zipCode }}{% endif %}</div>
+            <div class="party-line">CNPJ: {{ dacte.issuer.document|default('-') }} &nbsp; IE: {{ dacte.issuer.stateRegistration|default('-') }}</div>
+            {% if dacte.issuer.phone %}<div class="party-line">Fone: {{ dacte.issuer.phone }}</div>{% endif %}
+        </td>
+        <td colspan="2" class="center" style="width: 44%; vertical-align: middle;">
+            <div class="title">DACTE</div>
+            <div class="subtitle">Documento Auxiliar do Conhecimento de Transporte Eletrônico</div>
+        </td>
+        <td rowspan="3" class="center" style="width: 20%; vertical-align: middle;">
+            {% if dacte.qrCodeBase64 %}
+                <img src="data:image/png;base64,{{ dacte.qrCodeBase64 }}" alt="QR Code" style="width: 90px; height: 90px;">
+            {% endif %}
+            <div class="qr-note">Consulta de autenticidade pela leitura do QR Code ou no portal do CT-e, com a chave de acesso.</div>
+        </td>
+    </tr>
+    <tr>
+        {{ f.field('Modal', dacte.modal|upper, 'style="width: 22%;"') }}
+        {{ f.field('Tipo do CT-e', dacte.cteType, 'style="width: 22%;"') }}
+    </tr>
+    <tr>
+        {{ f.field('Tipo do serviço', dacte.serviceType) }}
+        {{ f.field('Tomador do serviço', dacte.takerRole) }}
+    </tr>
+</table>
+
+<table>
+    <tr>
+        {{ f.field('Modelo', dacte.model, 'style="width: 8%;"') }}
+        {{ f.field('Série', dacte.series, 'style="width: 8%;"') }}
+        {{ f.field('Número', dacte.number, 'style="width: 14%;"') }}
+        {{ f.field('Folha', '1/1', 'style="width: 8%;"') }}
+        {{ f.field('Data e hora de emissão', dacte.issuedAt, 'style="width: 22%;"') }}
+        {{ f.field('Forma de emissão', dacte.emissionType, 'style="width: 14%;"') }}
+        {{ f.field('Protocolo de autorização', dacte.protocol, 'style="width: 26%;"') }}
+    </tr>
+    <tr>
+        <td colspan="7" class="center">
+            {% if dacte.barcodeBase64 %}
+                <img src="data:image/png;base64,{{ dacte.barcodeBase64 }}" alt="Código de barras" style="width: 420px; height: 38px;">
+            {% endif %}
+            <span class="lbl" style="margin-top: 2px;">Chave de acesso</span>
+            <span class="key-val">{{ dacte.formattedAccessKey }}</span>
+        </td>
+    </tr>
+</table>
+
+<table>
+    <tr>
+        {{ f.field('CFOP - Natureza da prestação', dacte.cfop ~ (dacte.operationNature ? ' - ' ~ dacte.operationNature : ''), 'style="width: 50%;"') }}
+        {{ f.field('Início da prestação', dacte.startLocation, 'style="width: 25%;"') }}
+        {{ f.field('Término da prestação', dacte.endLocation, 'style="width: 25%;"') }}
+    </tr>
+    {% if dacte.referencedKey %}
+    <tr>
+        {{ f.field(dacte.cteType == 'Substituto' ? 'Chave do CT-e substituído' : 'Chave do CT-e complementado', dacte.referencedKey, 'colspan="3"') }}
+    </tr>
+    {% endif %}
+</table>
+
+{# === PARTES ===================================================================== #}
+<table>
+    <tr class="party-row">
+        {{ f.party('Remetente', dacte.sender) }}
+        {{ f.party('Destinatário', dacte.recipient) }}
+    </tr>
+    {% if dacte.shipper or dacte.receiver %}
+    <tr class="party-row">
+        {{ f.party('Expedidor', dacte.shipper) }}
+        {{ f.party('Recebedor', dacte.receiver) }}
+    </tr>
+    {% endif %}
+</table>
+
+<table>
+    <tr>
+        {{ f.party('Tomador do serviço' ~ (dacte.takerRole ? ' (' ~ dacte.takerRole ~ ')' : ''), dacte.taker) }}
+    </tr>
+</table>
+
+{# === CARGA ====================================================================== #}
+<table>
+    <tr>
+        {{ f.field('Produto predominante', dacte.predominantProduct, 'style="width: 40%;"') }}
+        {{ f.field('Outras características da carga', dacte.otherCharacteristics, 'style="width: 35%;"') }}
+        {{ f.money('Valor total da carga', dacte.cargoValue, 'style="width: 25%;"') }}
+    </tr>
+</table>
+{% if dacte.quantities is not empty %}
+<table>
+    <tr>
+        {% for q in dacte.quantities %}
+            {{ f.field((q.measure ?: 'Quantidade') ~ ' (' ~ q.unit ~ ')', q.quantity|number_format(4, ',', '.')) }}
+        {% endfor %}
+    </tr>
+</table>
+{% endif %}
+
+{# === COMPONENTES DA PRESTAÇÃO =================================================== #}
+<table>
+    <tr><td colspan="4" class="sec">Componentes do valor da prestação do serviço</td></tr>
+    {% set comps = dacte.components %}
+    {% for linha in comps|batch(2) %}
+        <tr>
+            {% for c in linha %}
+                <td style="width: 30%;">{{ c.name }}</td>
+                <td class="right" style="width: 20%;">{{ c.value|number_format(2, ',', '.') }}</td>
+            {% endfor %}
+            {% if linha|length < 2 %}<td></td><td></td>{% endif %}
+        </tr>
+    {% else %}
+        <tr><td colspan="4" class="center">-</td></tr>
+    {% endfor %}
+    <tr>
+        {{ f.money('Valor total do serviço', dacte.totalValue, 'colspan="2" class="total"') }}
+        {{ f.money('Valor a receber', dacte.receivableValue, 'colspan="2" class="total"') }}
+    </tr>
+</table>
+
+{# === IMPOSTO ==================================================================== #}
+<table>
+    <tr><td colspan="6" class="sec">Informações relativas ao imposto</td></tr>
+    <tr>
+        {{ f.field('Situação tributária', dacte.taxSituation, 'style="width: 30%;"') }}
+        {{ f.money('Base de cálculo', dacte.taxBase, 'style="width: 14%;"') }}
+        {{ f.field('Alíquota ICMS', dacte.taxRate is same as(null) ? null : dacte.taxRate|number_format(2, ',', '.') ~ '%', 'style="width: 12%;"') }}
+        {{ f.money('Valor ICMS', dacte.taxValue, 'style="width: 14%;"') }}
+        {{ f.field('% Red. BC', dacte.taxBaseReduction is same as(null) ? null : dacte.taxBaseReduction|number_format(2, ',', '.') ~ '%', 'style="width: 12%;"') }}
+        {{ f.money('ICMS ST', dacte.taxStValue, 'style="width: 18%;"') }}
+    </tr>
+    {% if dacte.approxTaxes is not same as(null) %}
+    <tr>
+        {{ f.money('Valor aproximado dos tributos', dacte.approxTaxes, 'colspan="6"') }}
+    </tr>
+    {% endif %}
+</table>
+
+{# === DOCUMENTOS ORIGINÁRIOS ===================================================== #}
+<table>
+    <tr><td colspan="4" class="sec">Documentos originários</td></tr>
+    <tr>
+        <th style="width: 10%;">Tipo</th>
+        <th style="width: 20%;">CNPJ/CPF emitente</th>
+        <th style="width: 50%;">Chave / Série e número</th>
+        <th style="width: 20%;">Emissão / Valor</th>
+    </tr>
+    {% for d in dacte.documents %}
+        <tr>
+            <td>{{ d.type }}</td>
+            <td>{{ d.issuerDocument|default('-') }}</td>
+            <td>{{ d.identification|default('-') }}</td>
+            <td>{{ d.issuedAt|default('') }}{% if d.value is not same as(null) %} {{ 'R$ ' ~ d.value|number_format(2, ',', '.') }}{% endif %}</td>
+        </tr>
+    {% else %}
+        <tr><td colspan="4" class="center">-</td></tr>
+    {% endfor %}
+</table>
+
+{# === OBSERVAÇÕES ================================================================ #}
+{% block additional_info %}
+<table>
+    <tr><td class="sec">Observações</td></tr>
+    <tr>
+        <td>
+            {% set linhas = dacte.observations ? [dacte.observations] : [] %}
+            {% for o in dacte.contributorObservations %}{% set linhas = linhas|merge([o.field ~ ': ' ~ o.text]) %}{% endfor %}
+            <div class="desc">{{ linhas|join("\n") }}</div>
+        </td>
+    </tr>
+</table>
+{% endblock %}
+
+{# === MODAL RODOVIÁRIO / FISCO =================================================== #}
+<table>
+    <tr>
+        {{ f.field('RNTRC da empresa', dacte.rntrc, 'style="width: 30%;"') }}
+        <td style="width: 70%;">
+            <span class="lbl">Reservado ao fisco</span>
+            <div class="desc" style="min-height: 14px;">{{ dacte.fiscalObservations|default('') }}</div>
+        </td>
+    </tr>
+</table>
+
+{% block footer %}{% endblock %}
+
+</body>
+</html>

@@ -6,6 +6,7 @@ Componente PHP reutilizável para rotinas fiscais brasileiras. Suporta:
 |---|---|
 | **DC-e** (Declaração de Conteúdo Eletrônica) | Emissão, consulta, cancelamento, DACE |
 | **NFS-e Nacional** (Nota Fiscal de Serviço Eletrônica) | Emissão, consulta, XML, DANFSe local |
+| **CT-e** (Conhecimento de Transporte Eletrônico, modelo 57) | DACTE local a partir do XML autorizado |
 
 ## Instalação
 
@@ -199,6 +200,26 @@ $openedCertificate = $reader->readFromFile('/path/to/cert.pfx', 'senha');
 
 ---
 
+## CT-e: DACTE (gerado localmente)
+
+O DACTE é montado a partir do XML autorizado do CT-e (`cteProc` 4.00, ou só o `<CTe>`): o mapper
+gera um `DacteData` (textos já formatados, código de barras da chave em Code-128 e QR Code do
+`infCTeSupl`) e o template Twig `@ChampsFiscal/cte/dacte/full_a4.html.twig` monta a folha A4
+retrato (emitente, chave, protocolo, partes, tomador, carga, componentes, ICMS, documentos
+originários, observações e RNTRC). A conversão para PDF fica com o projeto consumidor (ex.: Dompdf).
+
+```php
+use BetoCampoy\Champs\Fiscal\Cte\Dacte\Mapper\CteXmlToDacteDataMapper;
+
+$dacte = (new CteXmlToDacteDataMapper())->map($xml);
+$html  = $twig->render('@ChampsFiscal/cte/dacte/full_a4.html.twig', ['dacte' => $dacte]);
+```
+
+O template expõe os blocos `logo`, `extra_styles`, `additional_info` e `footer`. CT-e de
+homologação (`tpAmb` 2) sai com a faixa "sem valor fiscal".
+
+---
+
 ## Estrutura do pacote
 
 ```
@@ -213,6 +234,8 @@ src/
 │   ├── Response/        Parsers de resposta SOAP
 │   ├── Transmission/    Transmissão SOAP + configuração
 │   └── Signer/          Configuração de assinatura XML
+├── Cte/
+│   └── Dacte/           DTOs + mapper XML → DACTE (impressão local)
 ├── Nfse/
 │   ├── Authorization/   Emissão NFS-e (DPS → NFS-e)
 │   ├── Query/           Consulta NFS-e
